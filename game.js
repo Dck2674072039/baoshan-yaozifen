@@ -33,6 +33,9 @@
     guangtouStake: 4,      // 光头：底注按 4 倍（每人 4 金币）
     huaboMult: 3,          // 划拨：庄家未定主前闲家喊，底注翻两倍 → ×3
     daoboMult: 2,          // 倒拨：庄家定主后闲家喊，底注翻一倍 → ×2（与划拨二选一）
+    autoDoubleOver: 85,    // 叫分大于 85（90/95/100）：自动翻两倍（×3），等同自动划拨
+    autoDoubleMult: 3,
+    guangtouExtra: 10,     // 光头：闲家每人额外多出 10 金币（庄家方每人多拿 10，不乘倍数）
     aiHuaboTh: 28,         // AI 闲家喊划拨的防守牌力阈值（经 1000 副模拟：约 15% 叫出，胜率≈76%）
     aiDaoboTh: 30,         // AI 闲家喊倒拨的防守牌力阈值（约 21% 叫出，胜率≈70%）
     aiDelay: 780,
@@ -152,8 +155,9 @@
     if (sc < 16.8) return 75;
     if (sc < 18.5) return 80;
     if (sc < 20.0) return 85;
-    if (sc < 21.5) return 90;
-    if (sc < 23.0) return 95;
+    // 叫分 > 85 会自动翻两倍（×3），风险更大，因此 90+ 档位阈值调高
+    if (sc < 22.2) return 90;
+    if (sc < 24.5) return 95;
     return 100;
   }
   function aiBidAmount(hand, nextAmount) {
@@ -317,7 +321,8 @@
   const teamCoins = (team) => S.coins.reduce((s, c, i) => s + (teamOf(i) === team ? c : 0), 0);
   const teamMy = () => teamCoins('me');
   const teamOpp = () => teamCoins('opp');
-  const multiplier = () => (S.doubling.huabo ? CFG.huaboMult : S.doubling.daobo ? CFG.daoboMult : 1);
+  const autoDoubled = () => S.bid.high > CFG.autoDoubleOver;
+  const multiplier = () => (S.doubling.huabo ? CFG.huaboMult : S.doubling.daobo ? CFG.daoboMult : autoDoubled() ? CFG.autoDoubleMult : 1);
   const defendersAreHuman = () => S.declarer >= 0 && !(teamOf(S.declarer) === 'me'); // 庄家是 小幺/阿分 → 闲家是 你+阿保
   const aiDefending = () => S.declarer >= 0 && teamOf(S.declarer) === 'me';      // 庄家是 你/阿保 → 闲家是 小幺+阿分
   if (Number.isNaN(S.bestNet)) S.bestNet = null;
@@ -582,8 +587,16 @@
 
   function endBidding() {
     S.declarer = S.bid.highSeat;
-    S.phase = 'xbox';              // 划拨窗口：庄家未定主前，闲家可喊「划拨」
     S.turn = S.declarer;
+    if (S.bid.high > CFG.autoDoubleOver) {
+      // 叫分大于 85：本副自动翻两倍（×3，等同自动划拨），闲家不再划拨/倒拨
+      S.phase = 'trump';
+      render();
+      showToast(`叫分 ${S.bid.high} 分 > ${CFG.autoDoubleOver}：本副自动翻两倍（×${CFG.autoDoubleMult}）`, 'warn', 1900);
+      if (S.declarer !== 0) later(() => { if (S.phase === 'trump') chooseTrump(aiChooseTrumpSuit(S.hands[S.declarer], S.bid.high)); }, S.aiDelay + 150);
+      return;
+    }
+    S.phase = 'xbox';              // 划拨窗口：庄家未定主前，闲家可喊「划拨」
     render();
     if (aiDefending()) {
       later(() => { if (S.phase === 'xbox') aiHuaboStep(); }, S.aiDelay + 150);
@@ -674,7 +687,7 @@
     S.kittyShown = d === 0;        // 只有你是庄家时才明牌看底
     audio.sfx.trump();
     if (S.revealA) showToast('叫 100 分！亮出主牌 A：' + cardLabel(S.revealA.card), 'warn', 1900);
-    if (!S.doubling.huabo) {
+    if (!S.doubling.huabo && !autoDoubled()) {
       // 倒拨窗口：庄家已定主，闲家可喊「倒拨」（与划拨二选一）
       S.phase = 'dbox';
       render();
@@ -806,22 +819,25 @@
     const made = D >= bid;
     const guangtou = made && defPts === 0;
     const mult = multiplier();
+    const auto = autoDoubled();
     const baseUnit = guangtou ? CFG.guangtouStake : CFG.baseStake; // 每位玩家底注：普通 1 / 光头 4
-    const unit = baseUnit * mult;                                   // 每位玩家实际输赢金币 = 底注 × 加倍倍数
+    const unit = baseUnit * mult;                                   // 底注 × 加倍倍数（划拨/倒拨/高价自动）
+    const extra = guangtou ? CFG.guangtouExtra : 0;                 // 光头加罚：闲家每人多出 10 金币
+    const each = unit + extra;                                      // 每位玩家实际金币变动
     const winnerTeam = made ? teamOf(dec) : (decIsMe ? 'opp' : 'me');
     const before = S.coins.slice();
     for (let seat = 0; seat < 4; seat++) {
-      S.coins[seat] += teamOf(seat) === winnerTeam ? unit : -unit;
+      S.coins[seat] += teamOf(seat) === winnerTeam ? each : -each;
     }
     if (decIsMe) { S.stats.decDeals++; if (made) S.stats.decWins++; }
     else { S.stats.defDeals++; if (!made) S.stats.defWins++; }
     if (guangtou) S.stats.guangtou++;
     if (S.doubling.huabo) S.stats.huabo++;
     if (S.doubling.daobo) S.stats.daobo++;
-    const delta = winnerTeam === 'me' ? unit : -unit;               // 我方每人 ±unit
+    const delta = winnerTeam === 'me' ? each : -each;              // 我方每人 ±each
     S.settle = {
       bid, declarer: dec, decIsMe, points: D, defPts, made, guangtou,
-      mult, huabo: S.doubling.huabo, daobo: S.doubling.daobo, baseUnit, unit, winnerTeam, delta,
+      mult, auto, huabo: S.doubling.huabo, daobo: S.doubling.daobo, baseUnit, unit, extra, each, winnerTeam, delta,
       before, coins: S.coins.slice(), teamMe: teamMy(), teamOpp: teamOpp(),
       dealNo: S.dealNo, lastDeal: S.dealNo >= S.matchDeals,
     };
@@ -840,15 +856,16 @@
     els.settleResult.textContent = st.made ? '庄家守住！' : '闲家抓下！';
     els.settleResult.classList.toggle('lose', st.winnerTeam !== 'me');
     els.settleSub.textContent = `庄家方（${decName} + ${partnerName}）吃到 ${st.points} 分，${st.made ? '达到' : '未达'} 叫分 ${st.bid} 分${st.guangtou ? ' · 闲家一分未得，光头！' : ''}`;
-    const sign = (v) => (v > 0 ? '+' + v : String(v));
-    const multTxt = st.huabo ? `划拨 ×${CFG.huaboMult}` : st.daobo ? `倒拨 ×${CFG.daoboMult}` : '无加倍';
+    const multTxt = st.huabo ? `划拨 ×${CFG.huaboMult}` : st.daobo ? `倒拨 ×${CFG.daoboMult}`
+      : st.auto ? `叫分>${CFG.autoDoubleOver} 自动翻两倍 ×${CFG.autoDoubleMult}` : '无加倍';
     const baseTxt = st.guangtou ? `光头底注 ${CFG.guangtouStake}` : `底注 ${CFG.baseStake}`;
-    const myEach = st.delta > 0 ? '+' + st.unit : '-' + st.unit;
-    const opEach = st.delta > 0 ? '-' + st.unit : '+' + st.unit;
+    const myEach = st.delta > 0 ? '+' + st.each : '-' + st.each;
+    const opEach = st.delta > 0 ? '-' + st.each : '+' + st.each;
     els.settleRows.innerHTML = `
       <div class="srow"><span>叫分 / 庄家</span><b class="gold">${st.bid} 分 · ${decName}</b></div>
       <div class="srow"><span>庄家方吃到</span><b>${st.points} 分（闲家 ${st.defPts} 分）</b></div>
       <div class="srow"><span>底注 × 加倍</span><b>${baseTxt} × ${st.mult}（${multTxt}）= 每人 <em class="gold">${st.unit}</em> 金币</b></div>
+      ${st.guangtou ? `<div class="srow"><span>光头加罚</span><b>闲家每人多出 <em class="minus">${st.extra}</em> 金币</b></div>` : ''}
       <div class="srow"><span>金币变动</span><b>我方每人 <em class="${st.delta > 0 ? 'plus' : 'minus'}">${myEach}</em> · 对方每人 <em class="${st.delta > 0 ? 'minus' : 'plus'}">${opEach}</em></b></div>`;
     els.settleCoins.innerHTML = `金币：<b>你 ${st.coins[0]}</b> · <b>阿保 ${st.coins[2]}</b> ｜ <b>小幺 ${st.coins[1]}</b> · <b>阿分 ${st.coins[3]}</b>`;
     els.settleMe.textContent = String(st.teamMe);
@@ -924,8 +941,10 @@
     els.hudContract.textContent = S.bid.high > 0 ? `叫${S.bid.high}分` : '叫分中';
     if (els.stakeLine) {
       els.stakeLine.textContent = S.doubling.huabo ? `底注 ×${CFG.huaboMult} · 划拨`
-        : S.doubling.daobo ? `底注 ×${CFG.daoboMult} · 倒拨` : '底注 ×1';
-      els.stakeLine.classList.toggle('doubled', S.doubling.huabo || S.doubling.daobo);
+        : S.doubling.daobo ? `底注 ×${CFG.daoboMult} · 倒拨`
+        : autoDoubled() ? `底注 ×${CFG.autoDoubleMult} · 高价翻倍`
+        : '底注 ×1';
+      els.stakeLine.classList.toggle('doubled', S.doubling.huabo || S.doubling.daobo || autoDoubled());
     }
 
     // ---- 中央信息 ----
@@ -1030,6 +1049,7 @@
     if (S.revealA) logLines.push(`<b>${SHORT[S.revealA.seat]}</b> 叫 100 分，亮出主牌 A：<b>${cardLabel(S.revealA.card)}</b>`);
     if (S.doubling.huabo) logLines.push(`闲家【划拨】底注翻两倍，金币输赢 <b>×${CFG.huaboMult}</b>${S.doubling.caller > 0 ? '（' + SHORT[S.doubling.caller] + ' 喊）' : ''}`);
     if (S.doubling.daobo) logLines.push(`闲家【倒拨】底注翻一倍，金币输赢 <b>×${CFG.daoboMult}</b>${S.doubling.caller > 0 ? '（' + SHORT[S.doubling.caller] + ' 喊）' : ''}`);
+    if (autoDoubled()) logLines.push(`叫分 ${S.bid.high} &gt; ${CFG.autoDoubleOver}：本副<b>自动翻两倍 ×${CFG.autoDoubleMult}</b>（闲家不再划拨/倒拨）`);
     if (S.buryReveal.length) logLines.push(`庄家埋入主牌（亮明）：<b>${S.buryReveal.map(cardLabel).join('、')}</b>`);
     els.bidLog.innerHTML = logLines.join('<br>');
 
@@ -1054,7 +1074,8 @@
           const dis = v === CFG.maxBid && !hasAce;
           return `<button class="act-btn primary bid-opt" data-act="bid" data-amt="${v}" ${dis ? 'disabled' : ''}>${v}</button>`;
         }).join('');
-        let sub = `当前：${highTxt} · 可叫比它更高的任意分值（+${CFG.bidStep} 起）`;
+        let sub = `当前：${highTxt} · 可叫更高分值（+${CFG.bidStep} 起）`;
+        if (opts.some((v) => v > CFG.autoDoubleOver)) sub += ` · 叫分>${CFG.autoDoubleOver} 自动翻两倍`;
         if (opts.includes(CFG.maxBid) && !hasAce) sub = `当前：${highTxt} · 叫 100 须亮主牌 A（你手中无 A）`;
         else if (!opts.length) sub = '已到最高 100 分';
         return `<div class="act-hint">轮到你叫分<small>${sub}</small></div>
@@ -1292,7 +1313,7 @@
     state: S, CFG, SUITS, NAMES,
     makeDeck, cardPoints, rankName, cardLabel, sortHand, beatsCard, trickWinner, legalPlays,
     evalTrumpSuit, aiBidAmount, aiChooseTrumpSuit, aiBuryCards, aiChooseCard, simulateAIDeal,
-    defenseScore, aiDecideDouble, multiplier, teamMy, teamOpp,
+    defenseScore, aiDecideDouble, multiplier, autoDoubled, teamMy, teamOpp,
     startMatch, startDeal, doBid, chooseTrump, actHuabo, actDaobo, goTrumpPhase, startBuryPhase, toggleSelect, confirmBury, playCard, settleDeal, nextDeal, endMatch, goHome,
     render, later,
   };
