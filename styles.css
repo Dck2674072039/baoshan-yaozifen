@@ -640,21 +640,22 @@ body.framed .stage {
 .settle-dialog .btn, .end-dialog .btn { width: 100%; }
 
 /* 规则 */
-.rules-dialog { padding-top: 76px; }
-.rules-list { list-style: none; width: 100%; display: flex; flex-direction: column; gap: 13px; margin-bottom: 22px; counter-reset: rule; }
-.rules-list li { position: relative; padding-left: 52px; counter-increment: rule; }
+.rules-dialog { padding: 64px 34px 30px; }
+.rules-list { list-style: none; width: 100%; display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; counter-reset: rule; }
+.rules-list li { position: relative; padding-left: 46px; counter-increment: rule; }
 .rules-list li::before {
   content: counter(rule);
   position: absolute; left: 0; top: 0;
-  width: 38px; height: 38px; border-radius: 50%;
+  width: 34px; height: 34px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: linear-gradient(180deg, #ffe08a, #e8a92c);
   border: 2px solid #fff3c9;
-  color: #5a3305; font-family: var(--font-num); font-size: 23px; font-weight: 900;
+  color: #5a3305; font-family: var(--font-num); font-size: 21px; font-weight: 900;
   box-shadow: 0 3px 0 rgba(3, 12, 8, 0.5);
 }
-.rules-list b { display: block; font-size: 28px; color: var(--c-gold-light); font-weight: 900; letter-spacing: 2px; margin-bottom: 1px; }
-.rules-list p { font-size: 22px; line-height: 1.4; color: var(--c-sub); font-weight: 600; }
+.rules-list b { display: block; font-size: 25px; color: var(--c-gold-light); font-weight: 900; letter-spacing: 2px; margin-bottom: 1px; line-height: 1.25; }
+.rules-list p { font-size: 20px; line-height: 1.32; color: var(--c-sub); font-weight: 600; }
+.rules-list strong { color: #ffd257; }
 
 /* 对局结束 */
 .end-dialog { padding-top: 70px; }
