@@ -713,6 +713,15 @@ body.framed .stage {
 .act-btn.bid-opt { height: 58px; min-width: 62px; padding: 0 13px; font-size: 27px; letter-spacing: 0; }
 .act-btn.bid-pass { height: 58px; padding: 0 18px; font-size: 24px; }
 
+/* ---------- 金币账号 / 单局结算 ---------- */
+.best-chip .coin-ico.big { width: 34px; height: 34px; flex-basis: 34px; }
+.best-chip .coin-ico.big::after { font-size: 17px; }
+.best-chip b.neg { color: #ff9a92; }
+.coins-line small { display: block; margin-top: 3px; font-size: 18px; color: var(--c-dim); font-weight: 600; }
+.coins-line b.plus { color: var(--c-jade); }
+.coins-line b.minus { color: var(--c-red-soft); }
+.settle-dialog .result-actions { margin-top: 14px; gap: 12px; }
+
 @media (prefers-reduced-motion: reduce) {
   .dialog, .toast, .seat-bubble.show, .trick-slot .pc, .kitty-row .pc, .hand .pc { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
