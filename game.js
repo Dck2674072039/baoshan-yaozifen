@@ -24,11 +24,10 @@
   const NAMES = ['你', '小幺', '阿保', '阿分'];
   const SHORT = ['你', '小幺', '阿保', '阿分'];
   const CFG = {
-    matchDeals: 8,
     startBid: 70,
     bidStep: 5,
     maxBid: 100,
-    startCoins: 10,        // 每位玩家初始金币
+    startCoins: 10,        // 每位玩家初始金币（已持久化为各自账号余额）
     baseStake: 1,          // 每副基础底注：每人 1 金币（赢家两人各得、输家两人各付）
     guangtouStake: 4,      // 光头：底注按 4 倍（每人 4 金币）
     huaboMult: 3,          // 划拨：庄家未定主前闲家喊，底注翻两倍 → ×3
@@ -39,7 +38,7 @@
     aiHuaboTh: 28,         // AI 闲家喊划拨的防守牌力阈值（经 1000 副模拟：约 15% 叫出，胜率≈76%）
     aiDaoboTh: 30,         // AI 闲家喊倒拨的防守牌力阈值（约 21% 叫出，胜率≈70%）
     aiDelay: 780,
-    storage: { best: 'dz_bf_best_v1', muted: 'dz_bf_muted_v1' },
+    storage: { coins: 'dz_bf_coins_v1', muted: 'dz_bf_muted_v1' },
   };
   const partnerOf = (seat) => (seat + 2) % 4;
   const teamOf = (seat) => (seat % 2 === 0 ? 'me' : 'opp'); // 0,2 我方；1,3 对方
@@ -287,12 +286,25 @@
   function saveLS(key, val) {
     try { localStorage.setItem(key, String(val)); } catch (e) { /* ignore */ }
   }
+  // 四个座位的金币账号余额（持久化；每人起始 10 金币）
+  function loadCoins() {
+    try {
+      const raw = localStorage.getItem(CFG.storage.coins);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length === 4 && arr.every((v) => typeof v === 'number' && isFinite(v))) return arr;
+      }
+    } catch (e) { /* ignore */ }
+    return [CFG.startCoins, CFG.startCoins, CFG.startCoins, CFG.startCoins];
+  }
+  function saveCoins() {
+    saveLS(CFG.storage.coins, JSON.stringify(S.coins));
+  }
 
   const S = {
-    phase: 'home',         // home | bid | redeal | xbox(划拨) | trump | dbox(倒拨) | bury | play | trickEnd | settle | matchEnd
+    phase: 'home',         // home | bid | redeal | xbox(划拨) | trump | dbox(倒拨) | bury | play | trickEnd | settle
     dealNo: 0,
-    matchDeals: CFG.matchDeals,
-    coins: [CFG.startCoins, CFG.startCoins, CFG.startCoins, CFG.startCoins], // 座位顺序：你/小幺/阿保/阿分
+    coins: loadCoins(),    // 座位顺序：你/小幺/阿保/阿分 —— 持久化金币账号（每局结算直接入账）
     hands: [[], [], [], []],
     kitty: [],
     kittyShown: false,
@@ -312,7 +324,6 @@
     selected: [],
     settle: null,
     stats: { decDeals: 0, decWins: 0, defDeals: 0, defWins: 0, guangtou: 0, huabo: 0, daobo: 0 },
-    bestNet: parseInt(loadLS(CFG.storage.best, ''), 10),
     muted: loadLS(CFG.storage.muted, '0') === '1',
     aiDelay: CFG.aiDelay,
     dealToken: 0,
@@ -325,7 +336,6 @@
   const multiplier = () => (S.doubling.huabo ? CFG.huaboMult : S.doubling.daobo ? CFG.daoboMult : autoDoubled() ? CFG.autoDoubleMult : 1);
   const defendersAreHuman = () => S.declarer >= 0 && !(teamOf(S.declarer) === 'me'); // 庄家是 小幺/阿分 → 闲家是 你+阿保
   const aiDefending = () => S.declarer >= 0 && teamOf(S.declarer) === 'me';      // 庄家是 你/阿保 → 闲家是 小幺+阿分
-  if (Number.isNaN(S.bestNet)) S.bestNet = null;
 
   const audio = (() => {
     let actx = null, master = null, sfxBus = null, bgmBus = null, bgmRunning = false, bgmNext = 0, bgmStep = 0;
@@ -451,12 +461,10 @@
     tags: [null, $('#tags-1'), $('#tags-2'), $('#tags-3')],
     counts: [null, $('#count-1'), $('#count-2'), $('#count-3')],
     settle: $('#overlay-settle'), settleResult: $('#settle-result'), settleSub: $('#settle-sub'), settleRows: $('#settle-rows'),
-    settleMe: $('#settle-me'), settleOpp: $('#settle-opp'), btnNextDeal: $('#btn-next-deal'),
-    settleCoins: $('#settle-coins'),
+    settleMe: null, settleOpp: null, btnNextDeal: $('#btn-next-deal'),
+    settleCoins: $('#settle-coins'), btnSettleHome: $('#btn-settle-home'),
     stakeLine: $('#stake-line'), coinMe: $('#coin-me'), coinSeats: [null, $('#coins-1'), $('#coins-2'), $('#coins-3')],
     rules: $('#overlay-rules'), btnRulesClose: $('#btn-rules-close'),
-    end: $('#overlay-end'), endTitle: $('#end-title'), endDesc: $('#end-desc'), endMe: $('#end-me'), endOpp: $('#end-opp'),
-    endStats: $('#end-stats'), endCoins: $('#end-coins'), endExtra: $('#end-extra'), btnAgain: $('#btn-again'), btnBackHome: $('#btn-back-home'),
   };
 
   /* =========================================================
@@ -503,12 +511,11 @@
     audio.unlock();
     S.dealToken++;
     S.dealNo = 0;
-    S.coins = [CFG.startCoins, CFG.startCoins, CFG.startCoins, CFG.startCoins];
+    // 金币账号持久化：进入对局不重置，每局结算直接入账
     S.stats = { decDeals: 0, decWins: 0, defDeals: 0, defWins: 0, guangtou: 0, huabo: 0, daobo: 0 };
     S.firstBidder = 0;
     S.settle = null;
     els.home.classList.add('hidden');
-    els.end.classList.add('hidden');
     els.settle.classList.add('hidden');
     els.game.classList.remove('hidden');
     audio.sfx.click();
@@ -829,6 +836,7 @@
     for (let seat = 0; seat < 4; seat++) {
       S.coins[seat] += teamOf(seat) === winnerTeam ? each : -each;
     }
+    saveCoins();                                                    // 每局立即结算入账（本地账号持久化）
     if (decIsMe) { S.stats.decDeals++; if (made) S.stats.decWins++; }
     else { S.stats.defDeals++; if (!made) S.stats.defWins++; }
     if (guangtou) S.stats.guangtou++;
@@ -839,11 +847,12 @@
       bid, declarer: dec, decIsMe, points: D, defPts, made, guangtou,
       mult, auto, huabo: S.doubling.huabo, daobo: S.doubling.daobo, baseUnit, unit, extra, each, winnerTeam, delta,
       before, coins: S.coins.slice(), teamMe: teamMy(), teamOpp: teamOpp(),
-      dealNo: S.dealNo, lastDeal: S.dealNo >= S.matchDeals,
+      dealNo: S.dealNo,
     };
     S.phase = 'settle';
     render();
     fillSettle();
+    updateHomeCoins();
     els.settle.classList.remove('hidden');
     if (guangtou) audio.sfx.gong();
     setTimeout(() => audio.sfx[winnerTeam === 'me' ? 'dealWin' : 'dealLose'](), 120);
@@ -867,65 +876,32 @@
       <div class="srow"><span>底注 × 加倍</span><b>${baseTxt} × ${st.mult}（${multTxt}）= 每人 <em class="gold">${st.unit}</em> 金币</b></div>
       ${st.guangtou ? `<div class="srow"><span>光头加罚</span><b>闲家每人多出 <em class="minus">${st.extra}</em> 金币</b></div>` : ''}
       <div class="srow"><span>金币变动</span><b>我方每人 <em class="${st.delta > 0 ? 'plus' : 'minus'}">${myEach}</em> · 对方每人 <em class="${st.delta > 0 ? 'minus' : 'plus'}">${opEach}</em></b></div>`;
-    els.settleCoins.innerHTML = `金币：<b>你 ${st.coins[0]}</b> · <b>阿保 ${st.coins[2]}</b> ｜ <b>小幺 ${st.coins[1]}</b> · <b>阿分 ${st.coins[3]}</b>`;
-    els.settleMe.textContent = String(st.teamMe);
-    els.settleOpp.textContent = String(st.teamOpp);
-    els.btnNextDeal.textContent = st.lastDeal ? '查看总成绩' : '下一副';
+    const sign = (v) => (v > 0 ? '+' + v : String(v));
+    els.settleCoins.innerHTML = `已结算入账号：本副 <b class="${st.delta >= 0 ? 'plus' : 'minus'}">${sign(st.delta)}</b> 金币 → <b>我的金币 ${st.coins[0]}</b><small>本副各家：你 ${st.coins[0]} · 阿保 ${st.coins[2]} ｜ 小幺 ${st.coins[1]} · 阿分 ${st.coins[3]}</small>`;
+    els.btnNextDeal.textContent = '再来一局';
   }
 
+  function updateHomeCoins() {
+    els.homeBest.textContent = String(S.coins[0]);
+    els.homeBest.classList.toggle('neg', S.coins[0] < 0);
+  }
+
+  // 一局一副：结算后直接开下一局（金币账号继续累积）
   function nextDeal() {
     if (S.phase !== 'settle') return;
     els.settle.classList.add('hidden');
-    if (S.dealNo >= S.matchDeals) { endMatch(); return; }
     S.firstBidder = nextSeat(S.firstBidder);
     startDeal();
-  }
-
-  function endMatch() {
-    S.dealToken++;
-    S.phase = 'matchEnd';
-    const myTotal = teamMy(), oppTotal = teamOpp();
-    const diff = myTotal - 2 * CFG.startCoins;      // 我方净胜金币
-    let title = '我方获胜', desc = '', lose = false;
-    const nDeals = S.matchDeals;
-    if (diff > 0) { title = '我方获胜'; desc = `${nDeals} 副牌战罢，你和阿保净胜 ${diff} 金币，配合默契！`; }
-    else if (diff < 0) { title = '惜败'; lose = true; desc = `${nDeals} 副牌战罢，我方净负 ${-diff} 金币，再来一局扳回来！`; }
-    else { title = '平局'; desc = `${nDeals} 副牌战罢，双方金币打平。`; }
-    els.endTitle.textContent = title;
-    els.endTitle.classList.toggle('lose', lose);
-    els.endDesc.textContent = desc;
-    els.endMe.textContent = String(myTotal);
-    els.endOpp.textContent = String(oppTotal);
-    els.endCoins.innerHTML = `金币：<b>你 ${S.coins[0]}</b> · <b>阿保 ${S.coins[2]}</b> ｜ <b>小幺 ${S.coins[1]}</b> · <b>阿分 ${S.coins[3]}</b>`;
-    els.endExtra.textContent = `闲家加倍：划拨 ${S.stats.huabo} 次 · 倒拨 ${S.stats.daobo} 次`;
-    els.endStats.innerHTML = `
-      <div class="end-stat"><b>${S.stats.decDeals}</b><span>做庄副数</span></div>
-      <div class="end-stat"><b>${S.stats.decWins}</b><span>做庄守住</span></div>
-      <div class="end-stat"><b>${S.stats.defDeals}</b><span>做闲副数</span></div>
-      <div class="end-stat"><b>${S.stats.defWins}</b><span>做闲抓下</span></div>`;
-    if (S.bestNet === null || diff > S.bestNet) {
-      S.bestNet = diff;
-      saveLS(CFG.storage.best, diff);
-    }
-    els.homeBest.textContent = bestText();
-    els.end.classList.remove('hidden');
-    audio.sfx[diff > 0 ? 'victory' : 'defeat']();
-  }
-
-  function bestText() {
-    if (S.bestNet === null) return '—';
-    return (S.bestNet > 0 ? '净胜 +' + S.bestNet + ' 金币' : S.bestNet < 0 ? '净负 ' + S.bestNet + ' 金币' : '平局');
   }
 
   function goHome() {
     S.dealToken++;
     S.phase = 'home';
     els.game.classList.add('hidden');
-    els.end.classList.add('hidden');
     els.settle.classList.add('hidden');
     els.rules.classList.add('hidden');
     els.home.classList.remove('hidden');
-    els.homeBest.textContent = bestText();
+    updateHomeCoins();
   }
 
   /* =========================================================
@@ -937,7 +913,7 @@
     els.scoreMe.textContent = String(teamMy());
     els.scoreOpp.textContent = String(teamOpp());
     els.coinMe.textContent = String(S.coins[0]);
-    els.hudDeal.textContent = `第${Math.min(S.dealNo, S.matchDeals)}/${S.matchDeals}副`;
+    els.hudDeal.textContent = `第${S.dealNo}局`;
     els.hudContract.textContent = S.bid.high > 0 ? `叫${S.bid.high}分` : '叫分中';
     if (els.stakeLine) {
       els.stakeLine.textContent = S.doubling.huabo ? `底注 ×${CFG.huaboMult} · 划拨`
@@ -1197,8 +1173,7 @@
   bindClick(els.btnGameSound, toggleMute);
   bindClick(els.btnGameHome, goHome);
   bindClick(els.btnNextDeal, nextDeal);
-  bindClick(els.btnAgain, startMatch);
-  bindClick(els.btnBackHome, goHome);
+  bindClick(els.btnSettleHome, goHome);
 
   // 操作区按钮（事件委托）
   els.actionPanel.addEventListener('click', (e) => {
@@ -1236,7 +1211,7 @@
 
   function init() {
     fitStage();
-    els.homeBest.textContent = bestText();
+    els.homeBest.textContent = String(S.coins[0]);
     document.querySelectorAll('.sound-btn').forEach((b) => b.classList.toggle('muted', S.muted));
     // 首页扇形展示：A♠ 10♥ K♣ 5♦
     const heroCards = [mkCard(0, 14), mkCard(1, 10), mkCard(2, 13), mkCard(3, 5)];
@@ -1314,7 +1289,7 @@
     makeDeck, cardPoints, rankName, cardLabel, sortHand, beatsCard, trickWinner, legalPlays,
     evalTrumpSuit, aiBidAmount, aiChooseTrumpSuit, aiBuryCards, aiChooseCard, simulateAIDeal,
     defenseScore, aiDecideDouble, multiplier, autoDoubled, teamMy, teamOpp,
-    startMatch, startDeal, doBid, chooseTrump, actHuabo, actDaobo, goTrumpPhase, startBuryPhase, toggleSelect, confirmBury, playCard, settleDeal, nextDeal, endMatch, goHome,
+    startMatch, startDeal, doBid, chooseTrump, actHuabo, actDaobo, goTrumpPhase, startBuryPhase, toggleSelect, confirmBury, playCard, settleDeal, nextDeal, goHome, saveCoins, loadCoins,
     render, later,
   };
 })();
