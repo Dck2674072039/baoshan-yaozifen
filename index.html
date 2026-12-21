@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0b221c" />
+<title>保山幺子分 · 四人两对家扑克</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='9' fill='%23fff8e7' stroke='%23f2c14e' stroke-width='3'/%3E%3Ctext x='32' y='42' font-size='30' font-weight='900' text-anchor='middle' fill='%23e5484d' font-family='Arial'%3EA%3C/text%3E%3Ctext x='32' y='56' font-size='15' text-anchor='middle' fill='%23e5484d'%3E%E2%99%A5%3C/text%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ======= SVG 图标库 ======= -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="ic-sound-on" viewBox="0 0 24 24">
+      <path d="M3 9h4.2L13 4.4v15.2L7.2 15H3z" fill="currentColor"/>
+      <path d="M16.2 8.6c1.8 2 1.8 4.8 0 6.8M19.2 5.8c3.4 3.6 3.4 8.8 0 12.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-sound-off" viewBox="0 0 24 24">
+      <path d="M3 9h4.2L13 4.4v15.2L7.2 15H3z" fill="currentColor"/>
+      <path d="M16.5 9l5 6M21.5 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="ic-home" viewBox="0 0 24 24">
+      <path d="M12 2.6l9.2 8.2h-2.6v10h-5.2v-6h-2.8v6H5.4v-10H2.8z" fill="currentColor"/>
+    </symbol>
+    <symbol id="ic-trophy" viewBox="0 0 24 24">
+      <path d="M7 3h10v4.5a5 5 0 0 1-10 0z" fill="currentColor"/>
+      <path d="M7 4.5H3.8a3.4 3.4 0 0 0 3 4M17 4.5h3.2a3.4 3.4 0 0 1-3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      <path d="M12 12.5v4M7.8 20.5h8.4M9.5 16.5h5l1 4h-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="ic-crown" viewBox="0 0 24 24">
+      <path d="M3 8l4.5 4L12 4l4.5 8L21 8l-2 11H5z" fill="currentColor"/>
+      <rect x="5" y="19" width="14" height="2.4" rx="1.2" fill="currentColor"/>
+    </symbol>
+    <symbol id="ic-star" viewBox="0 0 24 24">
+      <path d="M12 2.3l3 6.4 7 .8-5.2 4.7 1.4 6.9L12 17.7 5.8 21.1l1.4-6.9L2 9.5l7-.8z" fill="currentColor"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="stage" class="stage">
+
+  <!-- ================= 首页 ================= -->
+  <section id="screen-home" class="screen home" aria-label="首页">
+    <header class="home-top">
+      <div class="best-chip panel">
+        <svg class="ico" aria-hidden="true"><use href="#ic-trophy"/></svg>
+        <span>最佳战绩</span>
+        <b id="home-best">—</b>
+      </div>
+      <div class="home-actions">
+        <button id="btn-home-rules" class="icon-btn panel" aria-label="规则说明" title="规则说明"><span class="q" aria-hidden="true">?</span></button>
+        <button id="btn-home-sound" class="icon-btn panel sound-btn" aria-label="声音开关" title="声音开关">
+          <svg class="ico ico-on" aria-hidden="true"><use href="#ic-sound-on"/></svg>
+          <svg class="ico ico-off" aria-hidden="true"><use href="#ic-sound-off"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="home-title">
+      <div class="tag">云南保山 · 四人两对家扑克</div>
+      <h1 class="title" aria-label="幺子分">
+        <span class="title-stroke" aria-hidden="true">幺子分</span><span class="title-fill" aria-hidden="true">幺子分</span>
+      </h1>
+      <p class="subtitle">叫分 · 定主 · 埋底 · 抓分</p>
+    </div>
+
+    <div class="home-hero" aria-hidden="true">
+      <div class="hero-card hc-1" id="hc-1"></div>
+      <div class="hero-card hc-2" id="hc-2"></div>
+      <div class="hero-card hc-3" id="hc-3"></div>
+      <div class="hero-card hc-4" id="hc-4"></div>
+    </div>
+
+    <div class="home-bottom">
+      <div class="legend panel" aria-label="玩法要点">
+        <div class="legend-item"><span class="step-no">1</span><div><b>叫分定庄</b><span>A、10、5 计分共 100，70 起叫每档 +5，最高 100</span></div></div>
+        <div class="legend-item"><span class="step-no">2</span><div><b>定主换底</b><span>庄家选主牌、收 4 张底牌再埋 4 张（分牌不能埋）</span></div></div>
+        <div class="legend-item"><span class="step-no">3</span><div><b>跟花出牌</b><span>缺门可用主牌杀，每轮最大者收分并领出</span></div></div>
+        <div class="legend-item"><span class="step-no">4</span><div><b>吃够叫分</b><span>庄家方吃到 ≥ 叫分即胜；闲家 0 分“光头”庄家得 4 分</span></div></div>
+      </div>
+      <button id="btn-start" class="btn btn-primary btn-xl">开始对局</button>
+      <p class="home-hint">8 副牌比总分 · 你和对家阿保一队</p>
+    </div>
+  </section>
+
+  <!-- ================= 牌桌 ================= -->
+  <section id="screen-game" class="screen game hidden" aria-label="牌桌">
+    <header class="topbar">
+      <div class="tb-team me"><span>我方</span><b id="score-me">0</b></div>
+      <div class="tb-mid">
+        <span id="hud-deal">第 1 / 8 副</span>
+        <i class="dot"></i>
+        <span id="hud-contract">叫分 —</span>
+      </div>
+      <div class="tb-team opp"><span>对方</span><b id="score-opp">0</b></div>
+      <div class="tb-btns">
+        <button id="btn-game-rules" class="icon-btn panel" aria-label="规则说明" title="规则说明"><span class="q" aria-hidden="true">?</span></button>
+        <button id="btn-game-sound" class="icon-btn panel sound-btn" aria-label="声音开关" title="声音开关">
+          <svg class="ico ico-on" aria-hidden="true"><use href="#ic-sound-on"/></svg>
+          <svg class="ico ico-off" aria-hidden="true"><use href="#ic-sound-off"/></svg>
+        </button>
+        <button id="btn-game-home" class="icon-btn panel" aria-label="返回首页" title="返回首页"><svg class="ico" aria-hidden="true"><use href="#ic-home"/></svg></button>
+      </div>
+    </header>
+
+    <div class="table">
+      <!-- 对家（北） -->
+      <div class="seat seat-top" id="seat-2">
+        <div class="seat-ava" id="ava-2">保</div>
+        <div class="seat-meta">
+          <div class="seat-name">阿保 <em>对家</em></div>
+          <div class="seat-tags" id="tags-2"></div>
+        </div>
+        <div class="seat-bubble" id="bubble-2"></div>
+        <div class="seat-count" id="count-2"></div>
+      </div>
+      <!-- 左家（西） -->
+      <div class="seat seat-left" id="seat-3">
+        <div class="seat-ava" id="ava-3">分</div>
+        <div class="seat-name">阿分</div>
+        <div class="seat-tags" id="tags-3"></div>
+        <div class="seat-bubble" id="bubble-3"></div>
+        <div class="seat-count" id="count-3"></div>
+      </div>
+      <!-- 右家（东） -->
+      <div class="seat seat-right" id="seat-1">
+        <div class="seat-ava" id="ava-1">幺</div>
+        <div class="seat-name">小幺</div>
+        <div class="seat-tags" id="tags-1"></div>
+        <div class="seat-bubble" id="bubble-1"></div>
+        <div class="seat-count" id="count-1"></div>
+      </div>
+
+      <!-- 中央信息 -->
+      <div class="center-info" id="center-info">
+        <div class="trump-badge" id="trump-badge">主 —</div>
+        <div class="pot" id="pot-box">
+          <span>庄家分</span><b id="pot-pts">0</b><span>/</span><b id="pot-need">—</b>
+        </div>
+        <div class="pot-bar"><i id="pot-bar-fill"></i></div>
+      </div>
+
+      <!-- 出牌区 -->
+      <div class="trick-area">
+        <div class="trick-slot ts-top" id="ts-2"></div>
+        <div class="trick-slot ts-left" id="ts-3"></div>
+        <div class="trick-slot ts-right" id="ts-1"></div>
+        <div class="trick-slot ts-bottom" id="ts-0"></div>
+      </div>
+
+      <!-- 底牌 -->
+      <div class="kitty-row" id="kitty-row"></div>
+      <!-- 叫分记录 -->
+      <div class="bid-log" id="bid-log"></div>
+    </div>
+
+    <!-- 操作区 -->
+    <div class="action-panel" id="action-panel"></div>
+
+    <!-- 我的手牌 -->
+    <div class="hand" id="hand"></div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+
+    <!-- 本副结算 -->
+    <div id="overlay-settle" class="overlay hidden" role="dialog" aria-modal="true" aria-label="本副结算">
+      <div class="dialog settle-dialog">
+        <div id="settle-ribbon" class="ribbon">本副结算</div>
+        <div id="settle-result" class="settle-result">庄家守住！</div>
+        <div id="settle-sub" class="settle-sub"></div>
+        <div class="settle-rows" id="settle-rows"></div>
+        <div class="settle-score">
+          <div class="ss me"><span>我方</span><b id="settle-me">0</b></div>
+          <i>:</i>
+          <div class="ss opp"><span>对方</span><b id="settle-opp">0</b></div>
+        </div>
+        <button id="btn-next-deal" class="btn btn-primary btn-md">下一副</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 规则说明 ================= -->
+  <div id="overlay-rules" class="overlay hidden" role="dialog" aria-modal="true" aria-label="规则说明">
+    <div class="dialog rules-dialog">
+      <div class="ribbon">幺子分规则</div>
+      <ol class="rules-list">
+        <li><b>牌与分</b><p>一副 52 张（无大小王），A 最大，依次 K Q J 10 … 2。A、10 各 10 分，5 计 5 分，四门共 100 分。</p></li>
+        <li><b>对家组队</b><p>四人逆时针，对坐两人一队：你 + 阿保（对家）对阵 小幺 + 阿分。每人 12 张，留 4 张底牌。</p></li>
+        <li><b>叫分定庄</b><p>从 70 分起叫，每档 +5，最高 100 分，叫得最高者做庄。叫 100 分必须亮出所定主牌花色的 A 并以此门为主；四家都不叫则重新发牌。</p></li>
+        <li><b>定主埋底</b><p>庄家先选主牌花色，再收 4 张底牌，从 16 张里埋回 4 张。A、10、5 不能埋；埋主牌须亮明。主牌可压副牌。</p></li>
+        <li><b>出牌抓分</b><p>庄家先出，每轮每人一张，有同门花色必须跟出，缺门可用主牌“杀”或垫牌。最大者收走本轮分牌并领出下一轮。</p></li>
+        <li><b>胜负与得分</b><p>庄家方（庄家 + 对家）累计吃到 ≥ 叫分即胜，否则闲家胜。每副底注 1 分：胜方队伍 +1、负方 −1；闲家一分未得（光头）且庄家胜，庄家方 ±4。共 8 副，比累计总分。</p></li>
+      </ol>
+      <button id="btn-rules-close" class="btn btn-primary btn-md">知道啦</button>
+    </div>
+  </div>
+
+  <!-- ================= 对局结束 ================= -->
+  <div id="overlay-end" class="overlay hidden" role="dialog" aria-modal="true" aria-label="对局结束">
+    <div class="dialog end-dialog">
+      <div id="end-ribbon" class="ribbon">对局结束</div>
+      <div id="end-title" class="end-title">我方获胜</div>
+      <div id="end-desc" class="end-desc"></div>
+      <div class="end-score">
+        <div class="ss me"><span>我方</span><b id="end-me">0</b></div>
+        <i>:</i>
+        <div class="ss opp"><span>对方</span><b id="end-opp">0</b></div>
+      </div>
+      <div class="end-stats" id="end-stats"></div>
+      <div class="result-actions">
+        <button id="btn-again" class="btn btn-primary btn-md">再来一局</button>
+        <button id="btn-back-home" class="btn btn-secondary btn-md">返回首页</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
