@@ -45,9 +45,9 @@
   <section id="screen-home" class="screen home" aria-label="首页">
     <header class="home-top">
       <div class="best-chip panel">
-        <svg class="ico" aria-hidden="true"><use href="#ic-trophy"/></svg>
-        <span>最佳战绩</span>
-        <b id="home-best">—</b>
+        <i class="coin-ico big"></i>
+        <span>我的金币</span>
+        <b id="home-best">10</b>
       </div>
       <div class="home-actions">
         <button id="btn-home-rules" class="icon-btn panel" aria-label="规则说明" title="规则说明"><span class="q" aria-hidden="true">?</span></button>
@@ -81,7 +81,7 @@
         <div class="legend-item"><span class="step-no">4</span><div><b>加倍与金币</b><span>吃够叫分即胜；叫分&gt;85 自动翻两倍，光头闲家每人多出 10 金币</span></div></div>
       </div>
       <button id="btn-start" class="btn btn-primary btn-xl">开始对局</button>
-      <p class="home-hint">8 副牌比金币 · 每人 10 金币起 · 你和对家阿保一队</p>
+      <p class="home-hint">每局一副牌 · 结算即入账号 · 你和阿保一队</p>
     </div>
   </section>
 
@@ -177,13 +177,11 @@
         <div id="settle-result" class="settle-result">庄家守住！</div>
         <div id="settle-sub" class="settle-sub"></div>
         <div class="settle-rows" id="settle-rows"></div>
-        <div class="settle-score">
-          <div class="ss me"><span>我方金币</span><b id="settle-me">20</b></div>
-          <i>:</i>
-          <div class="ss opp"><span>对方金币</span><b id="settle-opp">20</b></div>
-        </div>
         <div id="settle-coins" class="coins-line"></div>
-        <button id="btn-next-deal" class="btn btn-primary btn-md">下一副</button>
+        <div class="result-actions">
+          <button id="btn-next-deal" class="btn btn-primary btn-md">再来一局</button>
+          <button id="btn-settle-home" class="btn btn-secondary btn-md">返回首页</button>
+        </div>
       </div>
     </div>
   </section>
@@ -199,30 +197,9 @@
         <li><b>定主埋底</b><p>庄家先选主牌花色，再收 4 张底牌，从 16 张里埋回 4 张。A、10、5 不能埋；埋主牌须亮明。主牌可压副牌。</p></li>
         <li><b>出牌抓分</b><p>庄家先出，每轮每人一张，有同门花色必须跟出，缺门可用主牌“杀”或垫牌。最大者收走本轮分牌并领出下一轮。</p></li>
         <li><b>加倍与高价叫分</b><p>闲家方（非庄家队）：庄家未叫主前可喊「划拨」底注翻两倍（×3）；庄家叫主后可喊「倒拨」底注翻一倍（×2），二选一。另外<strong>叫分大于 85（90/95/100）时本副自动翻两倍（×3）</strong>，闲家不再划拨/倒拨。</p></li>
-        <li><b>胜负与金币</b><p>庄家方吃到 ≥ 叫分即胜，否则闲家胜。闲家 0 分“光头”：底注按 4 倍，且<strong>闲家每人额外多出 10 金币</strong>（庄家方每人多拿 10）。每人起手 10 金币，基础底注 1 金币/人，赢两人各得、输两人各付，再乘加倍倍数。共 8 副比金币。</p></li>
+        <li><b>胜负与金币</b><p>庄家方吃到 ≥ 叫分即胜，否则闲家胜。闲家 0 分“光头”：底注按 4 倍，且<strong>闲家每人额外多出 10 金币</strong>（庄家方每人多拿 10）。每人起手 10 金币，基础底注 1 金币/人，赢两人各得、输两人各付，再乘加倍倍数。<strong>每一局打完立即结算进各自金币账号</strong>（首页显示你的金币余额），不用打满几副。</p></li>
       </ol>
       <button id="btn-rules-close" class="btn btn-primary btn-md">知道啦</button>
-    </div>
-  </div>
-
-  <!-- ================= 对局结束 ================= -->
-  <div id="overlay-end" class="overlay hidden" role="dialog" aria-modal="true" aria-label="对局结束">
-    <div class="dialog end-dialog">
-      <div id="end-ribbon" class="ribbon">对局结束</div>
-      <div id="end-title" class="end-title">我方获胜</div>
-      <div id="end-desc" class="end-desc"></div>
-      <div class="end-score">
-        <div class="ss me"><span>我方金币</span><b id="end-me">20</b></div>
-        <i>:</i>
-        <div class="ss opp"><span>对方金币</span><b id="end-opp">20</b></div>
-      </div>
-      <div id="end-coins" class="coins-line"></div>
-      <div class="end-stats" id="end-stats"></div>
-      <div id="end-extra" class="end-extra"></div>
-      <div class="result-actions">
-        <button id="btn-again" class="btn btn-primary btn-md">再来一局</button>
-        <button id="btn-back-home" class="btn btn-secondary btn-md">返回首页</button>
-      </div>
     </div>
   </div>
 </div>
