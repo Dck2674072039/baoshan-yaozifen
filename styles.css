@@ -307,16 +307,16 @@ body.framed .stage {
   display: flex; align-items: center; gap: 10px;
 }
 .tb-team {
-  display: inline-flex; align-items: center; gap: 8px;
-  height: 60px; padding: 0 16px;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 60px; padding: 0 13px;
   border-radius: 18px;
   background: var(--c-panel);
   border: 2px solid var(--c-panel-line);
   box-shadow: 0 4px 0 rgba(2, 8, 5, 0.5);
-  font-size: 22px; font-weight: 800; color: var(--c-sub); letter-spacing: 1px;
+  font-size: 21px; font-weight: 800; color: var(--c-sub); letter-spacing: 0.5px;
   flex: 0 0 auto;
 }
-.tb-team b { font-family: var(--font-num); font-size: 34px; font-weight: 900; line-height: 1; min-width: 30px; text-align: center; }
+.tb-team b { font-family: var(--font-num); font-size: 31px; font-weight: 900; line-height: 1; min-width: 26px; text-align: center; }
 .tb-team.me { border-color: rgba(242, 193, 78, 0.6); }
 .tb-team.me b { color: var(--c-gold-light); }
 .tb-team.opp b { color: var(--c-red-soft); }
@@ -324,8 +324,8 @@ body.framed .stage {
 @keyframes scoreBump { 0% { transform: scale(1); } 45% { transform: scale(1.15); } 100% { transform: scale(1); } }
 .tb-mid {
   flex: 1; min-width: 0;
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  font-size: 22px; font-weight: 800; color: var(--c-sub); white-space: nowrap;
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  font-size: 20px; font-weight: 800; color: var(--c-sub); white-space: nowrap;
   overflow: hidden;
 }
 .tb-mid .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c-gold); }
@@ -623,7 +623,9 @@ body.framed .stage {
   border: 2px solid rgba(242, 193, 78, 0.16);
   display: flex; flex-direction: column; gap: 8px;
 }
-.srow { display: flex; justify-content: space-between; align-items: baseline; font-size: 24px; font-weight: 700; color: var(--c-sub); }
+.srow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 24px; font-weight: 700; color: var(--c-sub); }
+.srow > span { flex: 0 0 auto; white-space: nowrap; }
+.srow > b { text-align: right; }
 .srow b { color: #fff; font-family: var(--font-num); font-size: 30px; font-weight: 900; }
 .srow b.plus { color: var(--c-jade); }
 .srow b.minus { color: var(--c-red-soft); }
@@ -664,6 +666,51 @@ body.framed .stage {
 .end-stat b { font-family: var(--font-num); font-size: 36px; font-weight: 900; color: var(--c-gold-light); line-height: 1.15; }
 .end-stat span { font-size: 19px; font-weight: 700; color: var(--c-sub); white-space: nowrap; }
 .result-actions { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+
+/* ---------- 金币 / 加倍 ---------- */
+.coin-ico {
+  display: inline-block; width: 22px; height: 22px; border-radius: 50%; flex: 0 0 22px;
+  background: radial-gradient(circle at 35% 30%, #ffe9a3, #f2c14e 55%, #c8912a);
+  border: 2px solid #fff3c9;
+  box-shadow: 0 2px 0 rgba(90, 51, 5, 0.55);
+  position: relative;
+}
+.coin-ico::after { content: "金"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #6a3f08; font-family: var(--font-ui); line-height: 1; }
+.tb-team .coin-ico { width: 24px; height: 24px; flex-basis: 24px; margin-right: -2px; }
+.seat-coins {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 28px; padding: 0 10px 0 6px; margin-top: 3px;
+  border-radius: var(--r-pill);
+  background: rgba(4, 18, 13, 0.62);
+  border: 1.5px solid rgba(242, 193, 78, 0.3);
+  font-family: var(--font-num); font-size: 19px; font-weight: 900; color: var(--c-gold-light);
+}
+.seat-coins .coin-ico { width: 17px; height: 17px; flex-basis: 17px; border-width: 1.5px; }
+.seat-coins .coin-ico::after { font-size: 10px; }
+.my-coins {
+  position: absolute; left: 16px; bottom: 12px; z-index: 6;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 34px; padding: 0 14px 0 8px; border-radius: var(--r-pill);
+  background: rgba(4, 18, 13, 0.8); border: 2px solid rgba(242, 193, 78, 0.5);
+  font-size: 19px; font-weight: 800; color: var(--c-sub);
+}
+.my-coins b { font-family: var(--font-num); font-size: 24px; font-weight: 900; color: var(--c-gold-light); }
+.my-coins .coin-ico { width: 20px; height: 20px; flex-basis: 20px; }
+.my-coins .coin-ico::after { font-size: 11px; }
+.stake-line { font-size: 16px; font-weight: 800; color: var(--c-sub); letter-spacing: 1px; white-space: nowrap; }
+.stake-line.doubled { color: #ffd257; }
+.coins-line { font-size: 22px; font-weight: 700; color: var(--c-sub); margin: -8px 0 16px; text-align: center; letter-spacing: 0.5px; }
+.coins-line b { color: var(--c-gold-light); font-family: var(--font-num); font-size: 25px; font-weight: 900; }
+.end-extra { font-size: 20px; color: var(--c-dim); font-weight: 600; margin: -12px 0 16px; }
+.srow b em { font-style: normal; font-family: var(--font-num); font-size: 31px; font-weight: 900; }
+.srow b em.plus { color: var(--c-jade); }
+.srow b em.minus { color: var(--c-red-soft); }
+.srow b em.gold { color: var(--c-gold-light); }
+
+/* 叫分多选按钮 */
+.bid-row { gap: 8px; flex-wrap: nowrap; }
+.act-btn.bid-opt { height: 58px; min-width: 62px; padding: 0 13px; font-size: 27px; letter-spacing: 0; }
+.act-btn.bid-pass { height: 58px; padding: 0 18px; font-size: 24px; }
 
 @media (prefers-reduced-motion: reduce) {
   .dialog, .toast, .seat-bubble.show, .trick-slot .pc, .kitty-row .pc, .hand .pc { animation-duration: 1ms !important; transition-duration: 1ms !important; }
